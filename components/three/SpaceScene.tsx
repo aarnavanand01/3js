@@ -10,7 +10,6 @@ import type { BloomEffect, ChromaticAberrationEffect } from 'postprocessing';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { introMotion } from '@/components/intro/introMotion';
-import { IntroParticles } from '@/components/IntroParticles';
 import {
   chapterScrollState,
   chapterToTimelineProgress,
@@ -102,7 +101,7 @@ function CameraPath({
     [isMobile],
   );
 
-  useFrame(({ clock }, delta) => {
+  useFrame((_, delta) => {
     if (reducedMotion) return;
 
     const scaled = progress.current * (CAMERA_STOPS.length - 1);
@@ -120,7 +119,6 @@ function CameraPath({
       : 0;
     skillsCameraOffset.current = MathUtils.damp(skillsCameraOffset.current, skillsProgress, 1.8, delta);
     cameraPosition.z -= skillsCameraOffset.current;
-    cameraPosition.z -= introMotion.cameraPush * 6.8;
 
     if (chapterScrollState.about.active) {
       const aboutProgress = MathUtils.clamp(chapterScrollState.about.progress, 0, 1);
@@ -157,9 +155,6 @@ function CameraPath({
     const damping = 1 - Math.exp(-delta * 3.2);
     camera.position.lerp(cameraPosition, damping);
     lookAtTarget.lerp(cameraTarget, damping);
-    const shake = introMotion.cameraShake;
-    camera.position.x += Math.sin(clock.elapsedTime * 77) * shake * 0.065;
-    camera.position.y += Math.cos(clock.elapsedTime * 61) * shake * 0.065;
     camera.lookAt(lookAtTarget);
   });
 
@@ -971,7 +966,6 @@ function Scene({ reducedMotion }: { reducedMotion: boolean }) {
     projects: false,
     experience: false,
   });
-  const [introParticlesEnabled, setIntroParticlesEnabled] = useState(false);
   const pointer = useRef(new THREE.Vector2());
   const scrollVelocity = useRef(0);
   const targetVelocity = useRef(0);
@@ -980,18 +974,6 @@ function Scene({ reducedMotion }: { reducedMotion: boolean }) {
   const aberrationOffset = useMemo(() => new THREE.Vector2(), []);
   const { size } = useThree();
   const isMobile = size.width < 700;
-
-  useEffect(() => {
-    const startIntro = () => setIntroParticlesEnabled(introMotion.active);
-    const finishIntro = () => setIntroParticlesEnabled(false);
-    window.addEventListener('aarnav-intro-start', startIntro);
-    window.addEventListener('aarnav-intro-end', finishIntro);
-    startIntro();
-    return () => {
-      window.removeEventListener('aarnav-intro-start', startIntro);
-      window.removeEventListener('aarnav-intro-end', finishIntro);
-    };
-  }, []);
 
   useEffect(() => {
     const chapterAssets = [
@@ -1083,7 +1065,6 @@ function Scene({ reducedMotion }: { reducedMotion: boolean }) {
         reducedMotion={reducedMotion}
       />
       <Stars radius={80} depth={45} count={reducedMotion || isMobile ? 250 : 700} factor={2.2} saturation={0.25} fade speed={reducedMotion ? 0 : 0.12} />
-      {!reducedMotion && introParticlesEnabled && <IntroParticles />}
       <AboutConstellation isMobile={isMobile} reducedMotion={reducedMotion} />
       <SkillsGalaxyDust reducedMotion={reducedMotion} />
       <Suspense fallback={null}>
