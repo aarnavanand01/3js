@@ -24,9 +24,6 @@ import { SectionHeading } from './SectionHeading';
 
 gsap.registerPlugin(ScrollTrigger);
 
-const experienceChapter = chapters.find(({ id }) => id === 'experience');
-if (!experienceChapter) throw new Error('The Experience chapter is missing from the chapter registry.');
-const experienceScrollLength = experienceChapter.scrollLength;
 const experienceChapterIndex = chapters.findIndex(({ id }) => id === 'experience');
 
 const iconByType: Record<ExperienceIcon, LucideIcon> = {
@@ -58,179 +55,117 @@ export function ExperienceSection({ quickView }: { quickView: boolean }) {
 
     const cards = Array.from(section.querySelectorAll<HTMLElement>('[data-experience-card]'));
     const rings = Array.from(section.querySelectorAll<HTMLElement>('[data-experience-pulse]'));
+    const list = section.querySelector<HTMLOListElement>('.experience-list');
     const planet = section.querySelector<HTMLElement>('.experience-planet');
     const atmosphere = section.querySelector<HTMLElement>('.experience-planet-atmosphere');
     const counter = section.querySelector<HTMLElement>('[data-team-count]');
+    if (!list) return;
+
     const unregisterLifecycle = registerChapterLifecycle('experience', {
       enter: () => { section.dataset.chapterActive = 'true'; },
       exit: () => { delete section.dataset.chapterActive; },
     });
-    const media = gsap.matchMedia();
     const pathLength = line.getTotalLength();
-    const createChapterProgressTrigger = () => {
-      const chapterTrigger = ScrollTrigger.create({
-        trigger: section,
-        start: 'top top',
-        end: 'bottom top',
-        refreshPriority: chapterRefreshPriority('experience'),
-        onUpdate: (self) => setChapterScroll(experienceChapterIndex, self.progress),
-        onRefresh: (self) => {
-          if (self.isActive) setChapterScroll(experienceChapterIndex, self.progress);
-        },
-        onLeave: () => setChapterScroll(experienceChapterIndex, 1),
-        onLeaveBack: () => setChapterScroll(experienceChapterIndex - 1, 1),
-      });
-      return () => chapterTrigger.kill();
-    };
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     let counterStarted = false;
+    let counterTween: gsap.core.Tween | null = null;
 
-    gsap.set(line, { strokeDasharray: pathLength, strokeDashoffset: pathLength });
+    gsap.set(line, { strokeDasharray: pathLength, strokeDashoffset: reducedMotion || quickView ? 0 : pathLength });
+    gsap.set(cards, { autoAlpha: reducedMotion || quickView ? 1 : 0 });
+    if (counter) counter.textContent = reducedMotion || quickView ? '10' : '0';
 
-    const showStaticTimeline = () => {
-      gsap.set(line, { strokeDashoffset: 0 });
-      gsap.set(cards, { clearProps: 'all', autoAlpha: 1 });
-      gsap.set(planet, { scale: 1.04, autoAlpha: 0.38 });
-      gsap.set(atmosphere, { scale: 1.05, opacity: 0.52 });
-      if (counter) counter.textContent = '10';
-    };
-
-    media.add('(prefers-reduced-motion: no-preference)', () => {
-      if (quickView) {
-        showStaticTimeline();
-        return createChapterProgressTrigger();
-      }
-
-      const pulsedNodes = new Set<number>();
-      let counterTween: gsap.core.Tween | null = null;
-      const startCounter = () => {
-        if (!counter || counterStarted) return;
-        counterStarted = true;
-        const value = { current: 0 };
-        counter.textContent = '0';
-        counterTween = gsap.to(value, {
-          current: 10,
-          snap: { current: 1 },
-          duration: 0.8,
-          ease: 'expo.out',
-          onUpdate: () => { counter.textContent = String(value.current); },
-          onComplete: () => { counter.textContent = '10'; },
-        });
-      };
-
-      cards.forEach((card, index) => {
-        gsap.set(card, entrances[index]);
-      });
-
-      const timeline = gsap.timeline({
-        scrollTrigger: {
-          trigger: section,
-          start: 'top top',
-          end: () => `+=${window.innerHeight * experienceScrollLength / 100}`,
-          pin: section,
-          pinSpacing: true,
-          scrub: 0.7,
-          anticipatePin: 1,
-          invalidateOnRefresh: true,
-          refreshPriority: chapterRefreshPriority('experience'),
-          onToggle: (self) => {
-            if (self.isActive) {
-              section.dataset.chapterActive = 'true';
-              setChapterScroll(experienceChapterIndex, self.progress);
-            } else delete section.dataset.chapterActive;
-          },
-          onUpdate: (self) => {
-            if (self.isActive) setChapterScroll(experienceChapterIndex, self.progress);
-            experienceMilestones.forEach((_, index) => {
-              const threshold = (index + 0.4) / experienceMilestones.length;
-              if (self.progress < threshold || pulsedNodes.has(index)) return;
-              pulsedNodes.add(index);
-              const ring = rings[index];
-              if (ring) {
-                gsap.fromTo(ring, {
-                  scale: 0.45,
-                  autoAlpha: 0.9,
-                }, {
-                  scale: 2.2,
-                  autoAlpha: 0,
-                  duration: 0.5,
-                  ease: 'expo.out',
-                });
-              }
+    const triggerConfig: ScrollTrigger.Vars = {
+      trigger: section,
+      start: 'top top',
+      end: () => `+=${window.innerHeight + Math.max(0, list.scrollHeight - list.clientHeight)}`,
+      pin: quickView ? false : section,
+      pinSpacing: !quickView,
+      scrub: quickView || reducedMotion ? false : 0.7,
+      anticipatePin: 1,
+      invalidateOnRefresh: true,
+      refreshPriority: chapterRefreshPriority('experience'),
+      onToggle: (self) => {
+        if (self.isActive) {
+          section.dataset.chapterActive = 'true';
+          setChapterScroll(experienceChapterIndex, self.progress);
+        } else delete section.dataset.chapterActive;
+      },
+      onUpdate: (self) => {
+        if (self.isActive) setChapterScroll(experienceChapterIndex, self.progress);
+        if (!quickView) {
+          const scrollDistance = Math.max(0, list.scrollHeight - list.clientHeight);
+          const stageDistance = window.innerHeight + scrollDistance;
+          const milestoneTravelDistance = Math.max(1, stageDistance - window.innerHeight * 0.1);
+          list.scrollTop = scrollDistance * Math.min(1, self.progress * stageDistance / milestoneTravelDistance);
+        }
+        if (quickView || reducedMotion) return;
+        experienceMilestones.forEach((_, index) => {
+          const threshold = (index + 0.55) / (experienceMilestones.length + 1);
+          if (self.progress < threshold) return;
+          const ring = rings[index];
+          if (ring && !ring.dataset.pulsed) {
+            ring.dataset.pulsed = 'true';
+            gsap.fromTo(ring, { scale: 0.45, autoAlpha: 0.9 }, {
+              scale: 2.2, autoAlpha: 0, duration: 0.5, ease: 'expo.out',
             });
-            if (self.progress >= 1) startCounter();
-          },
-          onLeave: () => setChapterScroll(experienceChapterIndex, 1),
-          onLeaveBack: () => setChapterScroll(experienceChapterIndex - 1, 1),
-        },
-      });
+          }
+        });
+        if (self.progress >= 0.9 && counter && !counterStarted) {
+          counterStarted = true;
+          const value = { current: 0 };
+          counterTween = gsap.to(value, {
+            current: 10,
+            snap: { current: 1 },
+            duration: 0.8,
+            ease: 'expo.out',
+            onUpdate: () => { counter.textContent = String(value.current); },
+            onComplete: () => { counter.textContent = '10'; },
+          });
+        }
+      },
+      onLeave: () => setChapterScroll(experienceChapterIndex, 1),
+      onLeaveBack: () => setChapterScroll(experienceChapterIndex - 1, 1),
+    };
+    let timeline: gsap.core.Timeline | null = null;
+    let trigger: ScrollTrigger | null = null;
 
-      timeline.to(line, { strokeDashoffset: 0, duration: 1, ease: 'power3.inOut' }, 0);
-      if (planet) {
-        timeline.fromTo(planet, { scale: 0.96, autoAlpha: 0.24 }, {
-          scale: 1.04,
-          autoAlpha: 0.4,
-          duration: 1,
-          ease: 'expo.out',
-        }, 0);
-      }
-      if (atmosphere) {
-        timeline.fromTo(atmosphere, { scale: 0.92, opacity: 0.28 }, {
-          scale: 1.06,
-          opacity: 0.56,
-          duration: 1,
-          ease: 'expo.out',
-        }, 0);
-      }
+    if (!quickView && !reducedMotion) {
+      const activeTimeline = gsap.timeline({ scrollTrigger: triggerConfig });
+      timeline = activeTimeline;
+      activeTimeline.to(line, { strokeDashoffset: 0, duration: 0.9, ease: 'power3.inOut' }, 0);
+      if (planet) activeTimeline.fromTo(planet, { scale: 0.96, autoAlpha: 0.24 }, {
+        scale: 1.04, autoAlpha: 0.4, duration: 0.9, ease: 'expo.out',
+      }, 0);
+      if (atmosphere) activeTimeline.fromTo(atmosphere, { scale: 0.92, opacity: 0.28 }, {
+        scale: 1.06, opacity: 0.56, duration: 0.9, ease: 'expo.out',
+      }, 0);
 
       cards.forEach((card, index) => {
-        const position = (index + 0.4) / cards.length;
-        timeline.fromTo(card, entrances[index], {
+        const start = (index + 0.5) / (cards.length + 1);
+        activeTimeline.fromTo(card, entrances[index % entrances.length], {
           x: 0,
           y: 0,
           scale: 1,
           rotateY: 0,
           clipPath: 'inset(0 0 0% 0)',
           autoAlpha: 1,
-          duration: 0.09,
+          duration: 0.08,
           ease: 'expo.out',
-        }, position);
+        }, start);
       });
-
-      return () => {
-        counterTween?.kill();
-        timeline.scrollTrigger?.kill();
-        timeline.kill();
-        gsap.killTweensOf(rings);
-      };
-    });
-
-    media.add('(prefers-reduced-motion: reduce)', () => {
-      showStaticTimeline();
-      const cleanupChapterProgress = createChapterProgressTrigger();
-      if (quickView) return cleanupChapterProgress;
-
-      const fadeIn = gsap.fromTo(cards, { autoAlpha: 0 }, {
-        autoAlpha: 1,
-        duration: 0.35,
-        stagger: 0.07,
-        ease: 'expo.out',
-        scrollTrigger: {
-          trigger: section,
-          start: 'top 68%',
-          once: true,
-        },
-      });
-      return () => {
-        cleanupChapterProgress();
-        fadeIn.scrollTrigger?.kill();
-        fadeIn.kill();
-      };
-    });
+      timeline.to({}, { duration: 0.1 });
+    } else {
+      trigger = ScrollTrigger.create(triggerConfig);
+    }
 
     return () => {
-      media.revert();
+      counterTween?.kill();
+      trigger?.kill();
+      timeline?.scrollTrigger?.kill();
+      timeline?.kill();
       unregisterLifecycle();
       delete section.dataset.chapterActive;
+      rings.forEach((ring) => { delete ring.dataset.pulsed; });
     };
   }, [quickView]);
 
@@ -253,7 +188,7 @@ export function ExperienceSection({ quickView }: { quickView: boolean }) {
         <svg className="experience-line" viewBox="0 0 1 1000" preserveAspectRatio="none" aria-hidden="true">
           <path ref={lineRef} d="M 0.5 0 L 0.5 1000" />
         </svg>
-        <ol className="experience-list" aria-label="Experience and achievements">
+        <ol className="experience-list" aria-label="Experience and achievements" tabIndex={0}>
           {experienceMilestones.map((milestone) => {
             const Icon = iconByType[milestone.icon];
             return (
