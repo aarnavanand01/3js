@@ -13,7 +13,7 @@ import { HeroSection } from '@/components/sections/HeroSection';
 import { ProjectsSection } from '@/components/sections/ProjectsSection';
 import { SkillsSection } from '@/components/sections/SkillsSection';
 import { chapters } from '@/lib/chapters';
-import { scrollToSection } from '@/lib/navigation';
+import { scrollToSection, scrollToTop } from '@/lib/navigation';
 
 const SpaceExperience = dynamic(() => import('@/components/SpaceExperience'), { ssr: false });
 const SpaceLayer = dynamic(() => import('@/components/SpaceLayer'), { ssr: false });
@@ -77,7 +77,7 @@ function PortfolioShell({
               href={href}
               onClick={(event) => {
                 setMenuOpen(false);
-                if (!quickView) {
+                if (!quickView || href === '#contact') {
                   event.preventDefault();
                   scrollToSection(href.slice(1));
                 }
@@ -86,7 +86,15 @@ function PortfolioShell({
               {label}
             </a>
           ))}
-          <a className="nav-availability" href="#contact" onClick={() => setMenuOpen(false)}>
+          <a
+            className="nav-availability"
+            href="#contact"
+            onClick={(event) => {
+              event.preventDefault();
+              setMenuOpen(false);
+              scrollToSection('contact');
+            }}
+          >
             <span /> Available
           </a>
           <a className="nav-resume" href="/resume.pdf" download>Resume</a>
@@ -126,7 +134,15 @@ function PortfolioShell({
         <a className="model-credit" href="https://poly.pizza/m/3hC2i0CTuO" target="_blank" rel="noreferrer">
           Astronaut model by Quaternius · CC0
         </a>
-        <a href="#home">Back to top ↑</a>
+        <a
+          href="#home"
+          onClick={(event) => {
+            event.preventDefault();
+            scrollToTop();
+          }}
+        >
+          Back to top ↑
+        </a>
         <div className="footer-ending">
           <p className="footer-closing-line">The universe is still expanding.</p>
           <span className="footer-copyright">© {new Date().getFullYear()} Aarnav Anand</span>

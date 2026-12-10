@@ -263,7 +263,8 @@ export function AboutSection({ quickView }: { quickView: boolean }) {
   return (
     <section id="about" className="content-section about-section scroll-mt-24" ref={sectionRef}>
       <SectionHeading
-        eyebrow="03 — THE FIRST STARS"
+        chapterId="about"
+        eyebrow="THE FIRST STARS"
         title="The first stars ignite."
       />
       <div className="about-story-layout">

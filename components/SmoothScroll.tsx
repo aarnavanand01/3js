@@ -14,9 +14,9 @@ function ScrollTriggerSync() {
   useEffect(() => {
     if (!lenis) return;
     const unregisterSmoothScroller = registerSmoothScrollRuntime({
-      scrollTo: (target) => {
+      scrollTo: (target, options) => {
         lenis.scrollTo(target, {
-          duration: 1.6,
+          duration: options?.duration ?? 1.6,
           easing: (progress) => gsap.parseEase('power3.inOut')(progress),
         });
       },

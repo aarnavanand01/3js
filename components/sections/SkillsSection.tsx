@@ -335,7 +335,8 @@ export function SkillsSection({ quickView }: { quickView: boolean }) {
     >
       <div className="skills-chapter-content">
         <SectionHeading
-          eyebrow="04 — GALAXY FORMS"
+          chapterId="skills"
+          eyebrow="GALAXY FORMS"
           title="Stars gather into a galaxy."
           description="A growing toolkit for shaping, shipping, and supporting digital products."
         />

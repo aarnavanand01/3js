@@ -56,7 +56,8 @@ export function ProjectsSection() {
   return (
     <section id="projects" className="content-section scroll-mt-24">
       <SectionHeading
-        eyebrow="02 — SELECTED MISSIONS"
+        chapterId="projects"
+        eyebrow="SELECTED MISSIONS"
         title="Work made to move things forward."
         description="A selection of ideas turned into useful software."
       />

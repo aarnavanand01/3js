@@ -12,13 +12,13 @@ import {
   registerChapterLifecycle,
 } from '@/lib/chapters';
 import { scrollToSection } from '@/lib/navigation';
+import { SectionHeading } from './SectionHeading';
 
 gsap.registerPlugin(ScrollTrigger);
 
 const contactEmail = process.env.NEXT_PUBLIC_CONTACT_EMAIL;
 const contactChapter = chapters.find(({ id }) => id === 'contact');
 if (!contactChapter) throw new Error('The Contact chapter is missing from the chapter registry.');
-const contactScrollLength = contactChapter.scrollLength;
 const contactChapterIndex = chapters.findIndex(({ id }) => id === 'contact');
 
 const socialLinks = [
@@ -53,60 +53,70 @@ export function ContactSection() {
       enter: () => { section.dataset.chapterActive = 'true'; },
       exit: () => { delete section.dataset.chapterActive; },
     });
-    const media = gsap.matchMedia();
+    const revealTargets = [heading, layout];
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let revealTween: gsap.core.Tween | null = null;
+    let chapterTrigger: ScrollTrigger | null = null;
+    let revealFinished = false;
 
-    const createTimeline = (pin: boolean, reducedMotion: boolean) => {
-      const pinStage = pin && section.scrollHeight <= window.innerHeight;
-      const content = [heading, layout];
-      gsap.set(content, { autoAlpha: 0, y: reducedMotion ? 0 : 20, filter: 'blur(8px)' });
+    const setFinalState = () => {
+      if (revealFinished) return;
+      revealFinished = true;
+      revealTween?.scrollTrigger?.kill();
+      revealTween?.kill();
+      gsap.set(revealTargets, { clearProps: 'all', autoAlpha: 1 });
+    };
+    const isAtPageEnd = () => window.scrollY >= ScrollTrigger.maxScroll(window) - 4;
+    const ensureVisibleAtPageEnd = () => {
+      if (isAtPageEnd()) setFinalState();
+    };
+    const triggerHasPassed = section.getBoundingClientRect().top <= window.innerHeight * 0.85;
 
-      const timeline = gsap.timeline({
+    if (reducedMotion || triggerHasPassed || isAtPageEnd()) {
+      setFinalState();
+    } else {
+      revealTween = gsap.fromTo(revealTargets, {
+        autoAlpha: 0,
+        y: 24,
+      }, {
+        autoAlpha: 1,
+        y: 0,
+        duration: 0.6,
+        ease: 'expo.out',
+        stagger: 0.06,
+        onComplete: () => {
+          revealFinished = true;
+          gsap.set(revealTargets, { clearProps: 'all', autoAlpha: 1 });
+        },
         scrollTrigger: {
           trigger: section,
-          start: 'top top',
-          end: () => pinStage ? `+=${window.innerHeight * contactScrollLength / 100}` : 'bottom top',
-          pin: pinStage ? section : false,
-          pinSpacing: pinStage,
-          scrub: reducedMotion ? false : 0.7,
-          anticipatePin: pinStage ? 1 : 0,
-          invalidateOnRefresh: true,
-          refreshPriority: chapterRefreshPriority('contact'),
-          onToggle: (self) => updateChapterState(self.isActive, self.progress),
-          onUpdate: (self) => updateChapterState(self.isActive, self.progress),
-          onLeave: () => setChapterScroll(contactChapterIndex, 1),
-          onLeaveBack: () => setChapterScroll(contactChapterIndex - 1, 1),
+          start: 'top 85%',
+          toggleActions: 'play none none none',
+          once: true,
+          onRefresh: ensureVisibleAtPageEnd,
         },
       });
+    }
 
-      timeline.to(heading, {
-        autoAlpha: 1,
-        y: 0,
-        filter: 'blur(0px)',
-        duration: reducedMotion ? 0.4 : 0.55,
-        ease: 'expo.out',
-      }, 0);
-      timeline.to(layout, {
-        autoAlpha: 1,
-        y: 0,
-        filter: 'blur(0px)',
-        duration: reducedMotion ? 0.4 : 0.55,
-        ease: 'expo.out',
-      }, reducedMotion ? 0.08 : 0.14);
-      timeline.to({}, { duration: 1, ease: 'power3.inOut' }, 0);
-
-      return () => {
-        timeline.scrollTrigger?.kill();
-        timeline.kill();
-      };
-    };
-
-    media.add('(min-width: 761px) and (min-height: 900px) and (prefers-reduced-motion: no-preference)', () => createTimeline(true, false));
-    media.add('(min-width: 761px) and (max-height: 899px) and (prefers-reduced-motion: no-preference)', () => createTimeline(false, false));
-    media.add('(max-width: 760px) and (prefers-reduced-motion: no-preference)', () => createTimeline(false, false));
-    media.add('(prefers-reduced-motion: reduce)', () => createTimeline(false, true));
+    chapterTrigger = ScrollTrigger.create({
+      trigger: section,
+      start: 'top top',
+      end: 'bottom top',
+      refreshPriority: chapterRefreshPriority('contact'),
+      onToggle: (self) => updateChapterState(self.isActive, self.progress),
+      onUpdate: (self) => updateChapterState(self.isActive, self.progress),
+      onLeave: () => setChapterScroll(contactChapterIndex, 1),
+      onLeaveBack: () => setChapterScroll(contactChapterIndex - 1, 1),
+    });
+    window.addEventListener('scroll', ensureVisibleAtPageEnd, { passive: true });
+    ScrollTrigger.addEventListener('refresh', ensureVisibleAtPageEnd);
 
     return () => {
-      media.revert();
+      window.removeEventListener('scroll', ensureVisibleAtPageEnd);
+      ScrollTrigger.removeEventListener('refresh', ensureVisibleAtPageEnd);
+      revealTween?.scrollTrigger?.kill();
+      revealTween?.kill();
+      chapterTrigger?.kill();
       unregisterLifecycle();
       updateChapterState(false, 0);
     };
@@ -158,11 +168,13 @@ export function ContactSection() {
 
   return (
     <section id="contact" ref={sectionRef} className="content-section contact-section scroll-mt-24">
-      <header className="section-heading contact-heading">
-        <p className="eyebrow">07 — EXPANSION</p>
-        <h2>What's <span>next?</span></h2>
-        <p className="section-description">Open to SDE-1 roles in Delhi NCR (Noida, Gurgaon) or remote.</p>
-      </header>
+      <SectionHeading
+        chapterId="contact"
+        className="contact-heading"
+        eyebrow="EXPANSION"
+        title={<>What's <span>next?</span></>}
+        description="Open to SDE-1 roles in Delhi NCR (Noida, Gurgaon) or remote."
+      />
       <div className="contact-layout">
         <div className="contact-direct">
           <span className="contact-icon"><Mail size={21} aria-hidden="true" /></span>
@@ -182,9 +194,9 @@ export function ContactSection() {
                 {copyStatus === 'error' ? 'Unable to copy email. Please copy it manually.' : ''}
               </span>
             </div>
-          ) : (
+          ) : process.env.NODE_ENV === 'development' ? (
             <p className="muted-copy">Set <code>NEXT_PUBLIC_CONTACT_EMAIL</code> to show a direct email.</p>
-          )}
+          ) : null}
           <div className="social-links contact-social-links" role="group" aria-label="Social profiles">
             {socialLinks.map(({ label, href, icon: Icon }) => (
               <a key={label} href={href} target="_blank" rel="noopener noreferrer" aria-label={label}>
@@ -209,7 +221,7 @@ export function ContactSection() {
             <span>Subject</span>
             <input name="subject" required maxLength={160} />
           </label>
-          <label>
+          <label className="contact-message-field">
             <span>Message</span>
             <textarea name="message" rows={5} required maxLength={4000} />
           </label>
