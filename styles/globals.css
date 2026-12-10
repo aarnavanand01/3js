@@ -84,17 +84,17 @@ html.intro-active body { overflow: hidden; }
   inset: 0;
   background: rgba(0, 0, 0, var(--intro-curtain-opacity, 1));
 }
-.intro-particle-canvas {
-  position: absolute !important;
-  z-index: 1;
-  inset: 0;
-  width: 100% !important;
-  height: 100% !important;
+.intro-vignette {
+  position: absolute;
+  z-index: 3;
+  inset: -12%;
+  opacity: 0;
+  background: radial-gradient(ellipse at center, transparent 20%, rgba(0, 0, 0, .42) 58%, rgba(0, 0, 0, .94) 100%);
   pointer-events: none;
 }
 .intro-core {
   position: absolute;
-  z-index: 3;
+  z-index: 4;
   top: 50%;
   left: 50%;
   width: 4px;
@@ -106,20 +106,31 @@ html.intro-active body { overflow: hidden; }
 }
 .intro-flash {
   position: absolute;
-  z-index: 3;
-  top: 50%;
-  left: 50%;
-  width: 42px;
-  height: 42px;
-  border-radius: 50%;
-  background: radial-gradient(circle, #fff 0%, rgba(255, 255, 255, .9) 8%, rgba(56, 189, 248, .5) 24%, rgba(124, 92, 255, .12) 48%, transparent 72%);
+  z-index: 5;
+  inset: 0;
+  background: #fff;
   opacity: 0;
-  transform: translate(-50%, -50%);
+  pointer-events: none;
 }
-.intro-opening-line,
-.intro-claims {
+.intro-shockwave {
   position: absolute;
   z-index: 4;
+  top: 50%;
+  left: 50%;
+  width: 48px;
+  height: 48px;
+  border: 1px solid rgba(232, 245, 255, .95);
+  border-radius: 50%;
+  box-shadow: 0 0 26px rgba(56, 189, 248, .82), inset 0 0 18px rgba(124, 92, 255, .62);
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(.1);
+  pointer-events: none;
+}
+.intro-opening-line,
+.intro-claims,
+.intro-name {
+  position: absolute;
+  z-index: 6;
   width: min(90vw, 680px);
   margin: 0;
   color: #e8ebf8;
@@ -131,9 +142,25 @@ html.intro-active body { overflow: hidden; }
 .intro-opening-line { top: calc(50% + 29px); left: 50%; transform: translateX(-50%); }
 .intro-claims { bottom: 20vh; left: 50%; transform: translateX(-50%); }
 .intro-claims p { margin: 0 0 12px; }
+.intro-opening-line,
+.intro-claims p,
+.intro-name { clip-path: inset(0 0 100% 0); }
+.intro-name {
+  top: 54%;
+  left: 50%;
+  width: min(90vw, 860px);
+  margin: 0;
+  color: #f2f5ff;
+  font-size: clamp(22px, 4vw, 44px);
+  font-weight: 600;
+  letter-spacing: .26em;
+  text-align: center;
+  text-shadow: 0 0 26px rgba(56, 189, 248, .6), 0 0 48px rgba(124, 92, 255, .35);
+  transform: translateX(-50%);
+}
 .intro-skip {
   position: absolute;
-  z-index: 5;
+  z-index: 7;
   top: 98px;
   right: clamp(20px, 6vw, 88px);
   min-height: 38px;
