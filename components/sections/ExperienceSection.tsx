@@ -97,6 +97,8 @@ export function ExperienceSection({ quickView }: { quickView: boolean }) {
           const stageDistance = window.innerHeight + scrollDistance;
           const milestoneTravelDistance = Math.max(1, stageDistance - window.innerHeight * 0.1);
           list.scrollTop = scrollDistance * Math.min(1, self.progress * stageDistance / milestoneTravelDistance);
+          const listProgress = scrollDistance > 0 ? list.scrollTop / scrollDistance : 1;
+          gsap.set(line, { strokeDashoffset: pathLength * (1 - listProgress) });
         }
         if (quickView || reducedMotion) return;
         experienceMilestones.forEach((_, index) => {
@@ -132,7 +134,6 @@ export function ExperienceSection({ quickView }: { quickView: boolean }) {
     if (!quickView && !reducedMotion) {
       const activeTimeline = gsap.timeline({ scrollTrigger: triggerConfig });
       timeline = activeTimeline;
-      activeTimeline.to(line, { strokeDashoffset: 0, duration: 0.9, ease: 'power3.inOut' }, 0);
       if (planet) activeTimeline.fromTo(planet, { scale: 0.96, autoAlpha: 0.24 }, {
         scale: 1.04, autoAlpha: 0.4, duration: 0.9, ease: 'expo.out',
       }, 0);

@@ -973,12 +973,13 @@ html[data-portfolio-view='space']:not([data-intro-complete='true']) .journey { o
   gap: 6px;
   overflow-y: auto;
   overscroll-behavior: contain;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(156, 135, 255, .55) transparent;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
   margin: 0;
   padding: 0 4px 0 0;
   list-style: none;
 }
+.experience-list::-webkit-scrollbar { display: none; }
 .experience-milestone {
   position: relative;
   display: grid;
