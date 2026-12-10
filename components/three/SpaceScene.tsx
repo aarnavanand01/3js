@@ -9,6 +9,7 @@ import * as THREE from 'three';
 import type { BloomEffect, ChromaticAberrationEffect } from 'postprocessing';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { IntroParticlePoints } from '@/components/IntroParticles';
 import { introMotion } from '@/components/intro/introMotion';
 import {
   chapterScrollState,
@@ -89,7 +90,7 @@ function CameraPath({
   const skillsCameraOffset = useRef(0);
   const contactCameraApproach = useRef(0);
   const moonPosition = useMemo(
-    () => new THREE.Vector3(isMobile ? 1.7 : 4.2, -2.35, -3.4),
+    () => new THREE.Vector3(isMobile ? 2.2 : 6.3, -2.35, -3.4),
     [isMobile],
   );
   const contactCameraPosition = useMemo(
@@ -508,7 +509,7 @@ function Moon({ reducedMotion }: { reducedMotion: boolean }) {
   }, [maps]);
 
   return (
-    <group position={[size.width < 700 ? 1.7 : 4.2, -2.35, -3.4]}>
+    <group position={[size.width < 700 ? 2.2 : 6.3, -2.35, -3.4]}>
       <group ref={moon}>
         <mesh>
           <sphereGeometry args={[1.42, 64, 48]} />
@@ -1055,6 +1056,7 @@ function Scene({ reducedMotion }: { reducedMotion: boolean }) {
   return (
     <>
       <CameraPath progress={progress} heroEndProgress={heroEndProgress} reducedMotion={reducedMotion} />
+      <IntroParticlePoints />
       <ambientLight intensity={0.34} />
       <hemisphereLight args={['#becdff', '#111126', 0.3]} />
       <directionalLight position={[5, 7, 9]} intensity={3.1} color="#e2e8ff" />
@@ -1111,7 +1113,6 @@ function Scene({ reducedMotion }: { reducedMotion: boolean }) {
 
 export default function SpaceScene() {
   const [reducedMotion, setReducedMotion] = useState(false);
-  const [webglAvailable, setWebglAvailable] = useState(true);
   const [isMobile, setIsMobile] = useState(false);
 
   useEffect(() => {
@@ -1124,20 +1125,11 @@ export default function SpaceScene() {
     media.addEventListener('change', update);
     mobile.addEventListener('change', updateMobile);
 
-    try {
-      const canvas = document.createElement('canvas');
-      setWebglAvailable(Boolean(canvas.getContext('webgl2') || canvas.getContext('webgl')));
-    } catch {
-      setWebglAvailable(false);
-    }
-
     return () => {
       media.removeEventListener('change', update);
       mobile.removeEventListener('change', updateMobile);
     };
   }, []);
-
-  if (!webglAvailable) return null;
 
   return (
     <Canvas

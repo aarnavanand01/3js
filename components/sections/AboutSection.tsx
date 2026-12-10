@@ -262,12 +262,12 @@ export function AboutSection({ quickView }: { quickView: boolean }) {
 
   return (
     <section id="about" className="content-section about-section scroll-mt-24" ref={sectionRef}>
-      <SectionHeading
-        eyebrow="03 — THE FIRST STARS"
-        title="The first stars ignite."
-      />
       <div className="about-story-layout">
         <div className="about-story-copy">
+          <SectionHeading
+            eyebrow="03 — THE FIRST STARS"
+            title="The first stars ignite."
+          />
           <div className="about-panel about-copy">
             <div className="about-beats" aria-live={quickView ? undefined : 'polite'} aria-atomic="true">
               {storyBeats.map((beat, index) => (
@@ -329,7 +329,7 @@ export function AboutSection({ quickView }: { quickView: boolean }) {
             width={560}
             height={640}
             className="profile-photo"
-            sizes="(max-width: 760px) 36vw, 360px"
+            sizes="(max-width: 767px) 60vw, (max-width: 1400px) 34vw, 560px"
           />
           <figcaption className="profile-caption">AARNAV ANAND · EARTH, INDIA</figcaption>
         </figure>
