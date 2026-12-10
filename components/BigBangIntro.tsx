@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useProgress } from '@react-three/drei';
 import gsap from 'gsap';
-import { IntroParticles } from '@/components/IntroParticles';
 import { introMotion } from '@/components/intro/introMotion';
 import { chapters, registerChapterLifecycle } from '@/lib/chapters';
 import { pauseSmoothScroll, resumeSmoothScroll } from '@/lib/navigation';
@@ -39,7 +38,6 @@ export default function BigBangIntro() {
     }
   });
   const [showSkip, setShowSkip] = useState(false);
-  const [particlesEnabled, setParticlesEnabled] = useState(false);
   const timelineRef = useRef<gsap.core.Timeline | null>(null);
   const skipTweenRef = useRef<gsap.core.Tween | null>(null);
   const startedRef = useRef(false);
@@ -101,7 +99,6 @@ export default function BigBangIntro() {
       resumeSmoothScroll();
       setIsPlaying(false);
       setShowSkip(false);
-      setParticlesEnabled(false);
       root.dataset.introComplete = 'true';
 
       try {
@@ -123,7 +120,6 @@ export default function BigBangIntro() {
       pauseSmoothScroll();
 
       const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      setParticlesEnabled(!reducedMotion);
       skipTimer = window.setTimeout(() => setShowSkip(true), 500);
 
       if (reducedMotion) {
@@ -214,7 +210,6 @@ export default function BigBangIntro() {
       if (window.sessionStorage.getItem(sessionKey) === 'true') {
         finishedRef.current = true;
         setIsPlaying(false);
-        setParticlesEnabled(false);
         root.dataset.introComplete = 'true';
         heroChapter.enter();
       } else {
@@ -258,9 +253,6 @@ export default function BigBangIntro() {
   return (
     <div className="intro-overlay" ref={overlayRef} aria-label="Big Bang introduction">
       <div className="intro-curtain" ref={curtainRef} />
-      {particlesEnabled && (
-        <IntroParticles />
-      )}
       <span className="intro-core" ref={coreRef} aria-hidden="true" />
       <span className="intro-flash" ref={flashRef} aria-hidden="true" />
       <p className="intro-opening-line" ref={openingLineRef}>Before anything, there was nothing.</p>

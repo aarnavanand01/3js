@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { Component, useEffect, useState, type ReactNode } from 'react';
 import dynamic from 'next/dynamic';
 import { Menu, X } from 'lucide-react';
 import { ChapterHud } from '@/components/ChapterHud';
@@ -26,31 +26,64 @@ const navigation = chapters
 const viewPreferenceKey = 'aarnav-portfolio-view';
 
 function supportsWebGL() {
-  const canvas = document.createElement('canvas');
-  const context = canvas.getContext('webgl2') ?? canvas.getContext('webgl');
-  if (!context) return false;
-  context.getExtension('WEBGL_lose_context')?.loseContext();
-  return true;
+  try {
+    const canvas = document.createElement('canvas');
+    const context = canvas.getContext('webgl2') ?? canvas.getContext('webgl');
+    if (!context) return false;
+
+    const debugInfo = context.getExtension('WEBGL_debug_renderer_info');
+    const renderer = String(context.getParameter(
+      debugInfo?.UNMASKED_RENDERER_WEBGL ?? context.RENDERER,
+    ));
+    context.getExtension('WEBGL_lose_context')?.loseContext();
+
+    return !/(llvmpipe|swiftshader|software rasterizer)/i.test(renderer);
+  } catch {
+    return false;
+  }
+}
+
+class SpaceViewErrorBoundary extends Component<
+  { children: ReactNode; onError: () => void },
+  { hasError: boolean }
+> {
+  state = { hasError: false };
+
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+
+  componentDidCatch() {
+    this.props.onError();
+  }
+
+  render() {
+    return this.state.hasError ? null : this.props.children;
+  }
 }
 
 function PortfolioShell({
   quickView,
   canUseSpaceView,
   onToggleView,
+  onSpaceViewError,
 }: {
   quickView: boolean;
   canUseSpaceView: boolean;
   onToggleView: () => void;
+  onSpaceViewError: () => void;
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
 
   return (
     <div className={`portfolio-shell${quickView ? ' quick-view' : ''}`}>
       {!quickView && (
-        <SpaceExperience>
-          <SpaceLayer />
-          <BigBangIntro />
-        </SpaceExperience>
+        <SpaceViewErrorBoundary onError={onSpaceViewError}>
+          <SpaceExperience>
+            <SpaceLayer />
+            <BigBangIntro />
+          </SpaceExperience>
+        </SpaceViewErrorBoundary>
       )}
       <ScrollChoreography quickView={quickView} />
       <CustomCursor />
@@ -93,7 +126,7 @@ function PortfolioShell({
           <button
             type="button"
             className="nav-view-toggle"
-            aria-label={`Switch to ${quickView ? 'space' : 'quick'} view`}
+            aria-label={quickView && !canUseSpaceView ? '3D space view unavailable in this browser' : `Switch to ${quickView ? 'space' : 'quick'} view`}
             aria-pressed={quickView}
             disabled={quickView && !canUseSpaceView}
             onClick={() => {
@@ -140,6 +173,16 @@ export function Portfolio() {
   const [quickView, setQuickView] = useState(true);
   const [canUseSpaceView, setCanUseSpaceView] = useState(false);
 
+  function handleSpaceViewError() {
+    setQuickView(true);
+    setCanUseSpaceView(false);
+    try {
+      window.localStorage.setItem(viewPreferenceKey, 'quick');
+    } catch {
+      // Keep the current session usable when storage is unavailable.
+    }
+  }
+
   useEffect(() => {
     const webglAvailable = supportsWebGL();
     const deviceMemory = (navigator as Navigator & { deviceMemory?: number }).deviceMemory;
@@ -180,6 +223,7 @@ export function Portfolio() {
       quickView={quickView}
       canUseSpaceView={canUseSpaceView}
       onToggleView={toggleView}
+      onSpaceViewError={handleSpaceViewError}
     />
   );
 

@@ -1,7 +1,7 @@
 'use client';
 
-import { useEffect, useMemo } from 'react';
-import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { useEffect, useMemo, useRef } from 'react';
+import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { introMotion } from '@/components/intro/introMotion';
 
@@ -62,7 +62,7 @@ function randomValue(seed: number) {
   return value - Math.floor(value);
 }
 
-function ParticlePoints() {
+export function IntroParticlePoints() {
   const width = useThree((state) => state.size.width);
   const pixelRatio = useThree((state) => state.gl.getPixelRatio());
   const count = width < 700 ? 2500 : 6000;
@@ -108,12 +108,14 @@ function ParticlePoints() {
     depthWrite: false,
     blending: THREE.AdditiveBlending,
   }), [uniforms]);
+  const points = useRef<THREE.Points | null>(null);
 
   useFrame(({ clock }) => {
     uniforms.uTime.value = clock.elapsedTime;
     uniforms.uBurst.value = introMotion.burst;
     uniforms.uCooling.value = introMotion.cooling;
     uniforms.uOpacity.value = introMotion.particleOpacity;
+    if (points.current) points.current.visible = introMotion.particleOpacity > 0;
   });
 
   useEffect(() => () => {
@@ -121,19 +123,5 @@ function ParticlePoints() {
     material.dispose();
   }, [geometry, material]);
 
-  return <points geometry={geometry} material={material} frustumCulled={false} />;
-}
-
-export function IntroParticles() {
-  return (
-    <Canvas
-      className="intro-particle-canvas"
-      camera={{ position: [0, 0, 14], fov: 55 }}
-      dpr={[1, 1.2]}
-      gl={{ alpha: true, antialias: false, powerPreference: 'low-power' }}
-      onCreated={({ gl }) => gl.setClearColor('#000000', 0)}
-    >
-      <ParticlePoints />
-    </Canvas>
-  );
+  return <points ref={points} geometry={geometry} material={material} frustumCulled={false} visible={false} />;
 }
