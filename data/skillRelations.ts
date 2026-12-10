@@ -1,0 +1,15 @@
+export const skillRelations: Partial<Record<string, readonly string[]>> = {
+  'Next.js': ['React', 'TypeScript', 'Node.js', 'PostgreSQL', 'MongoDB', 'Tailwind CSS'],
+  React: ['Next.js', 'TypeScript', 'JavaScript', 'Tailwind CSS'],
+  TypeScript: ['Next.js', 'React', 'JavaScript'],
+  JavaScript: ['React', 'Node.js', 'HTML & CSS'],
+  'Tailwind CSS': ['Next.js', 'React', 'HTML & CSS'],
+  'HTML & CSS': ['Tailwind CSS', 'JavaScript'],
+  'Node.js': ['Next.js', 'Express', 'REST APIs'],
+  Express: ['Node.js', 'REST APIs'],
+  PostgreSQL: ['Next.js'],
+  MongoDB: ['Next.js', 'Node.js'],
+  Git: ['GitHub'],
+  GitHub: ['Git', 'GitHub Copilot'],
+  'GitHub Copilot': ['GitHub'],
+};
