@@ -89,7 +89,7 @@ function CameraPath({
   const skillsCameraOffset = useRef(0);
   const contactCameraApproach = useRef(0);
   const moonPosition = useMemo(
-    () => new THREE.Vector3(isMobile ? 1.7 : 4.2, -2.35, -3.4),
+    () => new THREE.Vector3(isMobile ? 2.2 : 6.3, -2.35, -3.4),
     [isMobile],
   );
   const contactCameraPosition = useMemo(
@@ -508,7 +508,7 @@ function Moon({ reducedMotion }: { reducedMotion: boolean }) {
   }, [maps]);
 
   return (
-    <group position={[size.width < 700 ? 1.7 : 4.2, -2.35, -3.4]}>
+    <group position={[size.width < 700 ? 2.2 : 6.3, -2.35, -3.4]}>
       <group ref={moon}>
         <mesh>
           <sphereGeometry args={[1.42, 64, 48]} />

@@ -218,7 +218,7 @@ export function ScrollChoreography({ quickView }: { quickView: boolean }) {
     media.add('(max-width: 1023px) and (prefers-reduced-motion: no-preference)', () => {
       const cleanupProjectProgress = createProjectProgressTrigger();
       gsap.utils.toArray<HTMLElement>('.content-section:not(#contact)').forEach((section) => {
-        gsap.fromTo(section.querySelectorAll('.section-heading, .about-layout, .timeline-entry'),
+        gsap.fromTo(section.querySelectorAll('.section-heading, .about-story-layout, .timeline-entry'),
           { y: 18, opacity: 0 },
           {
             y: 0,
